@@ -36,7 +36,8 @@ class FakeProjectRepository implements ProjectRepository {
 
   @override
   Future<List<ProjectSummary>> list() async => [
-        for (final p in stored.values)
+        // Sorted by name so tests don't depend on save order.
+        for (final p in stored.values.toList()..sort((a, b) => a.name.compareTo(b.name)))
           ProjectSummary(
             id: p.id,
             name: p.name,
