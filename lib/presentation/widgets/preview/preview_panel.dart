@@ -9,10 +9,12 @@ import '../../../application/project_controller.dart';
 import '../../../domain/models/clip.dart';
 import '../../../domain/models/media_asset.dart';
 import '../../../domain/models/track.dart';
+import '../../../domain/models/transition_type.dart';
 import '../common/panel_container.dart';
 import 'clip_effects.dart';
 import 'clip_player.dart';
 import 'clip_transform.dart';
+import 'transition_reveal.dart';
 
 class PreviewPanel extends ConsumerWidget {
   const PreviewPanel({super.key});
@@ -80,11 +82,21 @@ class _ClipLayer extends ConsumerWidget {
     final asset = ref.watch(projectProvider.select((p) => p.assetById(clip.assetId)));
     if (asset == null) return const SizedBox.expand();
 
+    // A clip overlapping the previous one is a transition; wipes and slides
+    // replace its opacity fade-in.
+    final crossfaded = ref.watch(projectProvider.select((p) => p.hasCrossfadeIn(clip.id)));
+    final transition = crossfaded ? clip.transition : TransitionType.fade;
+    final styled = transition != TransitionType.fade;
+
+    final Widget layer;
     if (clip.kind == ClipKind.image) {
       final opacity = clip.isAnimated
-          ? clip.opacityAt(ref.watch(playbackProvider.select((s) => s.position)))
+          ? clip.opacityAt(
+              ref.watch(playbackProvider.select((s) => s.position)),
+              ignoreFadeIn: styled,
+            )
           : clip.opacity.clamp(0.0, 1.0).toDouble();
-      return ClipTransform(
+      layer = ClipTransform(
         clip: clip,
         child: Opacity(
           opacity: opacity,
@@ -98,18 +110,28 @@ class _ClipLayer extends ConsumerWidget {
           ),
         ),
       );
+    } else {
+      final muted =
+          ref.watch(projectProvider.select((p) => p.trackOfClip(clip.id)?.isMuted ?? false));
+      final audioFadeOut = ref.watch(projectProvider.select((p) => p.crossfadeOutOf(clip)));
+      layer = ClipPlayer(
+        clip: clip,
+        asset: asset,
+        muted: muted,
+        showVideo: true,
+        audioFadeOut: audioFadeOut,
+        ignoreFadeIn: styled,
+      );
     }
+    if (!styled) return layer;
 
-    final muted =
-        ref.watch(projectProvider.select((p) => p.trackOfClip(clip.id)?.isMuted ?? false));
-    final audioFadeOut = ref.watch(projectProvider.select((p) => p.crossfadeOutOf(clip)));
-    return ClipPlayer(
-      clip: clip,
-      asset: asset,
-      muted: muted,
-      showVideo: true,
-      audioFadeOut: audioFadeOut,
-    );
+    final position = ref.watch(playbackProvider.select((s) => s.position));
+    final progress = clip.fadeIn <= Duration.zero
+        ? 1.0
+        : ((position - clip.start).inMicroseconds / clip.fadeIn.inMicroseconds)
+            .clamp(0.0, 1.0)
+            .toDouble();
+    return TransitionReveal(type: transition, progress: progress, child: layer);
   }
 }
 

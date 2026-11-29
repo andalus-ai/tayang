@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'keyframes.dart';
+import 'transition_type.dart';
 import 'media_asset.dart';
 
 enum ClipKind { video, audio, image, text }
@@ -103,6 +104,7 @@ class TimelineClip {
     this.rotation = 0,
     this.flipH = false,
     this.flipV = false,
+    this.transition = TransitionType.fade,
     this.text,
   });
 
@@ -135,6 +137,9 @@ class TimelineClip {
   final int rotation;
   final bool flipH;
   final bool flipV;
+
+  /// Style of the crossfade into this clip (when it overlaps the previous one).
+  final TransitionType transition;
   final TextOverlay? text;
 
   Duration get end => start + duration;
@@ -158,9 +163,10 @@ class TimelineClip {
       hasFades || opacityKeys.isNotEmpty || volumeKeys.isNotEmpty;
 
   /// Effective opacity at timeline time [t] (keyframes × fades).
-  double opacityAt(Duration t) {
+  /// [ignoreFadeIn] is set when a wipe/slide transition replaces the fade-in.
+  double opacityAt(Duration t, {bool ignoreFadeIn = false}) {
     final base = opacityKeys.isEmpty ? opacity : opacityKeys.valueAt(t - start, opacity);
-    return (base * fadeFactorAt(t)).clamp(0.0, 1.0).toDouble();
+    return (base * fadeFactorAt(t, ignoreFadeIn: ignoreFadeIn)).clamp(0.0, 1.0).toDouble();
   }
 
   /// Effective volume at timeline time [t] (keyframes × fades).
@@ -172,10 +178,10 @@ class TimelineClip {
   bool get hasFades => fadeIn > Duration.zero || fadeOut > Duration.zero;
 
   /// 0..1 multiplier for opacity / volume at timeline time [t].
-  double fadeFactorAt(Duration t, {Duration? fadeOut}) {
+  double fadeFactorAt(Duration t, {Duration? fadeOut, bool ignoreFadeIn = false}) {
     final out = fadeOut ?? this.fadeOut;
     var factor = 1.0;
-    if (fadeIn > Duration.zero) {
+    if (fadeIn > Duration.zero && !ignoreFadeIn) {
       factor = math.min(factor, (t - start).inMicroseconds / fadeIn.inMicroseconds);
     }
     if (out > Duration.zero) {
@@ -209,6 +215,7 @@ class TimelineClip {
     int? rotation,
     bool? flipH,
     bool? flipV,
+    TransitionType? transition,
     TextOverlay? text,
   }) =>
       TimelineClip(
@@ -234,6 +241,7 @@ class TimelineClip {
         rotation: rotation ?? this.rotation,
         flipH: flipH ?? this.flipH,
         flipV: flipV ?? this.flipV,
+        transition: transition ?? this.transition,
         text: text ?? this.text,
       );
 
@@ -260,6 +268,7 @@ class TimelineClip {
         'rotation': rotation,
         'flipH': flipH,
         'flipV': flipV,
+        'transition': transition.name,
         'text': text?.toJson(),
       };
 
@@ -286,6 +295,9 @@ class TimelineClip {
         rotation: (json['rotation'] as int?) ?? 0,
         flipH: (json['flipH'] as bool?) ?? false,
         flipV: (json['flipV'] as bool?) ?? false,
+        transition: json['transition'] == null
+            ? TransitionType.fade
+            : TransitionType.values.byName(json['transition'] as String),
         text: json['text'] == null
             ? null
             : TextOverlay.fromJson(json['text'] as Map<String, dynamic>),
@@ -316,12 +328,13 @@ class TimelineClip {
       other.rotation == rotation &&
       other.flipH == flipH &&
       other.flipV == flipV &&
+      other.transition == transition &&
       other.text == text;
 
   @override
   int get hashCode => Object.hashAll([
         id, kind, assetId, start, duration, sourceStart, speed, volume, opacity,
         fadeIn, fadeOut, opacityKeys, volumeKeys, scale, offsetX, offsetY,
-        brightness, contrast, saturation, rotation, flipH, flipV, text,
+        brightness, contrast, saturation, rotation, flipH, flipV, transition, text,
       ]);
 }

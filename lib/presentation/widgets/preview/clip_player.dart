@@ -24,6 +24,7 @@ class ClipPlayer extends ConsumerStatefulWidget {
     required this.muted,
     required this.showVideo,
     this.audioFadeOut = Duration.zero,
+    this.ignoreFadeIn = false,
   });
 
   final TimelineClip clip;
@@ -33,6 +34,9 @@ class ClipPlayer extends ConsumerStatefulWidget {
 
   /// Extra audio fade-out (crossfading into the next clip on the same track).
   final Duration audioFadeOut;
+
+  /// A wipe/slide transition replaces this clip's fade-in (audio still fades).
+  final bool ignoreFadeIn;
 
   @override
   ConsumerState<ClipPlayer> createState() => _ClipPlayerState();
@@ -125,7 +129,10 @@ class _ClipPlayerState extends ConsumerState<ClipPlayer> {
       return const SizedBox.shrink();
     }
     final opacity = widget.clip.isAnimated
-        ? widget.clip.opacityAt(ref.watch(playbackProvider.select((s) => s.position)))
+        ? widget.clip.opacityAt(
+            ref.watch(playbackProvider.select((s) => s.position)),
+            ignoreFadeIn: widget.ignoreFadeIn,
+          )
         : widget.clip.opacity.clamp(0.0, 1.0).toDouble();
     return ClipTransform(
       clip: widget.clip,

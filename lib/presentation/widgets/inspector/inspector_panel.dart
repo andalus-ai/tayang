@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/duration_x.dart';
 import '../../../domain/models/clip.dart';
 import '../../../domain/models/keyframes.dart';
+import '../../../domain/models/transition_type.dart';
 import '../common/labeled_slider.dart';
 import 'keyframed_slider.dart';
 import '../common/panel_container.dart';
@@ -208,6 +209,25 @@ class _ClipInspector extends ConsumerWidget {
           ..._lookSection(controller, muted),
         ],
         if (clip.kind == ClipKind.text) ..._textSection(controller, muted),
+        if (crossfaded) ...[
+          const SizedBox(height: 8),
+          Text('Transition style', style: muted),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final type in TransitionType.values)
+                ChoiceChip(
+                  label: Text(type.label),
+                  visualDensity: VisualDensity.compact,
+                  selected: clip.transition == type,
+                  onSelected: (_) =>
+                      controller.updateClip(clip.id, (c) => c.copyWith(transition: type)),
+                ),
+            ],
+          ),
+        ],
         const Divider(height: 28),
         Wrap(
           spacing: 8,

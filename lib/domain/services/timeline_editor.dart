@@ -2,6 +2,7 @@ import '../../core/utils/duration_x.dart';
 import '../models/clip.dart';
 import '../models/keyframes.dart';
 import '../models/media_asset.dart';
+import '../models/transition_type.dart';
 import '../models/project.dart';
 import '../models/track.dart';
 import 'subtitle_parser.dart';
@@ -437,6 +438,7 @@ class TimelineEditor {
             c.copyWith(
               start: c.start + overlap,
               fadeIn: c.id == clipId ? Duration.zero : c.fadeIn,
+              transition: c.id == clipId ? TransitionType.fade : c.transition,
             )
           else
             c,
