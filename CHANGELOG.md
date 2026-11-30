@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Transition styles for crossfades: wipes (4 directions), circle iris and slides, chosen per clip in the Inspector.
+  Export uses animated soft-edge masks / time-driven overlay motion; the preview clips and slides the same way.
+- Project browser (open / delete saved projects), SRT + WebVTT subtitle import onto a text track, brightness /
+  contrast / saturation and rotate / flip effects (preview + export), phone-width top bar menu.
 - Hardware-accelerated export (VideoToolbox, MediaCodec, NVENC/Quick Sync/AMF) with automatic software fallback;
   every export is verified with the media probe, so an encoder that exits 0 with an unusable file (seen with
   MediaCodec on the Android emulator) falls back to x264 instead of reporting success.
