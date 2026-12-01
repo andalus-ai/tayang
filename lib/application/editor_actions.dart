@@ -76,6 +76,13 @@ class EditorActions {
     if (id != null) _project.addTransition(id);
   }
 
+  void detachAudioFromSelected() {
+    final id = _selectedId;
+    if (id == null) return;
+    final audioId = _project.detachAudio(id);
+    if (audioId != null) _selection.select(audioId);
+  }
+
   void addCrossfadeToSelected() {
     final id = _selectedId;
     if (id != null) _project.addCrossfade(id);

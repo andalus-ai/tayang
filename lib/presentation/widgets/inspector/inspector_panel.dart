@@ -163,6 +163,15 @@ class _ClipInspector extends ConsumerWidget {
             label: 'Volume',
             max: 2,
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChip(
+              avatar: Icon(clip.muted ? Icons.volume_off : Icons.volume_up, size: 16),
+              label: const Text('Mute clip'),
+              selected: clip.muted,
+              onSelected: (v) => controller.updateClip(clip.id, (c) => c.copyWith(muted: v)),
+            ),
+          ),
         ],
         if (clip.kind == ClipKind.video || clip.kind == ClipKind.image)
           KeyframedSlider(
@@ -243,6 +252,12 @@ class _ClipInspector extends ConsumerWidget {
               icon: const Icon(Icons.copy_all_outlined, size: 16),
               label: const Text('Duplicate'),
             ),
+            if (clip.kind == ClipKind.video && !clip.muted && (asset?.hasAudio ?? false))
+              OutlinedButton.icon(
+                onPressed: actions.detachAudioFromSelected,
+                icon: const Icon(Icons.call_split, size: 16),
+                label: const Text('Detach audio'),
+              ),
             OutlinedButton.icon(
               onPressed: actions.copySelected,
               icon: const Icon(Icons.content_copy, size: 16),

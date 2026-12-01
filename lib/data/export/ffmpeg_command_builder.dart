@@ -67,6 +67,7 @@ class FfmpegCommandBuilder {
         final wantsAudio = clip.kind != ClipKind.image &&
             track.hasAudio &&
             !track.isMuted &&
+            !clip.muted &&
             asset.hasAudio;
         if (!wantsVideo && !wantsAudio) continue;
 
@@ -176,9 +177,9 @@ class FfmpegCommandBuilder {
             if (audioFadeOut > Duration.zero)
               'afade=t=out:st=${_s(clip.duration - audioFadeOut)}:d=${_s(audioFadeOut)}',
             if (clip.volumeKeys.isNotEmpty)
-              "volume='${_lerp(clip.volumeKeys, Duration.zero, 't')}':eval=frame"
+              "volume='(${_lerp(clip.volumeKeys, Duration.zero, 't')})*${_n(track.volume)}':eval=frame"
             else
-              'volume=${_n(clip.volume)}',
+              'volume=${_n(clip.volume * track.volume)}',
             'adelay=${clip.start.inMilliseconds}:all=1',
           ];
           filters.add('[$index:a]${chain.join(',')}[a$index]');
@@ -188,10 +189,15 @@ class FfmpegCommandBuilder {
     }
 
     final hasAudio = audioLabels.isNotEmpty;
+    final audioOut = settings.normalizeAudio ? 'anorm' : 'aout';
     if (hasAudio) {
       filters.add(
         '${audioLabels.join()}amix=inputs=${audioLabels.length}:normalize=0[aout]',
       );
+      if (settings.normalizeAudio) {
+        // EBU R128 loudness. loudnorm works at 192 kHz internally, so resample back.
+        filters.add('[aout]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100[anorm]');
+      }
     }
 
     return [
@@ -199,7 +205,7 @@ class FfmpegCommandBuilder {
       ...inputs,
       '-filter_complex', filters.join(';'),
       '-map', '[$last]',
-      if (hasAudio) ...['-map', '[aout]'],
+      if (hasAudio) ...['-map', '[$audioOut]'],
       ...encoder.args(settings, bitrate: settings.bitrateFor(project)),
       '-pix_fmt', 'yuv420p',
       '-r', '$fps',

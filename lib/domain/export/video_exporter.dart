@@ -22,6 +22,7 @@ class ExportSettings {
     this.quality = ExportQuality.standard,
     this.hardware = true,
     this.bitrateOverride,
+    this.normalizeAudio = false,
   });
 
   final int height;
@@ -34,6 +35,9 @@ class ExportSettings {
   /// Explicit hardware-encoder bitrate (bits/s); null = derived from [quality].
   /// Used by the encoder-comparison benchmark.
   final int? bitrateOverride;
+
+  /// Normalise the mixed audio to -16 LUFS (EBU R128) for consistent loudness.
+  final bool normalizeAudio;
 
   /// Keeps the project's aspect ratio; H.264 needs even dimensions.
   int widthFor(Project p) => ((height * p.width / p.height) / 2).round() * 2;
@@ -61,6 +65,7 @@ class ExportSettings {
     ExportQuality? quality,
     bool? hardware,
     int? bitrateOverride,
+    bool? normalizeAudio,
   }) =>
       ExportSettings(
         height: height ?? this.height,
@@ -68,6 +73,7 @@ class ExportSettings {
         quality: quality ?? this.quality,
         hardware: hardware ?? this.hardware,
         bitrateOverride: bitrateOverride ?? this.bitrateOverride,
+        normalizeAudio: normalizeAudio ?? this.normalizeAudio,
       );
 }
 

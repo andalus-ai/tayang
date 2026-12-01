@@ -105,6 +105,7 @@ class TimelineClip {
     this.flipH = false,
     this.flipV = false,
     this.transition = TransitionType.fade,
+    this.muted = false,
     this.text,
   });
 
@@ -140,6 +141,9 @@ class TimelineClip {
 
   /// Style of the crossfade into this clip (when it overlaps the previous one).
   final TransitionType transition;
+
+  /// Silences this clip's own audio (e.g. after detaching it).
+  final bool muted;
   final TextOverlay? text;
 
   Duration get end => start + duration;
@@ -216,6 +220,7 @@ class TimelineClip {
     bool? flipH,
     bool? flipV,
     TransitionType? transition,
+    bool? muted,
     TextOverlay? text,
   }) =>
       TimelineClip(
@@ -242,6 +247,7 @@ class TimelineClip {
         flipH: flipH ?? this.flipH,
         flipV: flipV ?? this.flipV,
         transition: transition ?? this.transition,
+        muted: muted ?? this.muted,
         text: text ?? this.text,
       );
 
@@ -269,6 +275,7 @@ class TimelineClip {
         'flipH': flipH,
         'flipV': flipV,
         'transition': transition.name,
+        'muted': muted,
         'text': text?.toJson(),
       };
 
@@ -298,6 +305,7 @@ class TimelineClip {
         transition: json['transition'] == null
             ? TransitionType.fade
             : TransitionType.values.byName(json['transition'] as String),
+        muted: (json['muted'] as bool?) ?? false,
         text: json['text'] == null
             ? null
             : TextOverlay.fromJson(json['text'] as Map<String, dynamic>),
@@ -329,12 +337,13 @@ class TimelineClip {
       other.flipH == flipH &&
       other.flipV == flipV &&
       other.transition == transition &&
+      other.muted == muted &&
       other.text == text;
 
   @override
   int get hashCode => Object.hashAll([
         id, kind, assetId, start, duration, sourceStart, speed, volume, opacity,
         fadeIn, fadeOut, opacityKeys, volumeKeys, scale, offsetX, offsetY,
-        brightness, contrast, saturation, rotation, flipH, flipV, transition, text,
+        brightness, contrast, saturation, rotation, flipH, flipV, transition, muted, text,
       ]);
 }

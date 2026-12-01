@@ -480,6 +480,53 @@ class TimelineEditor {
     return p.copyWith(tracks: [track, ...p.tracks]);
   }
 
+  /// Moves a video clip's sound onto its own audio-track clip (same timing, speed,
+  /// volume and fades) and mutes the video clip. Returns [p] unchanged when there is
+  /// nothing to detach (not a video, no audio, already muted, locked track).
+  Project detachAudio(
+    Project p,
+    String clipId, {
+    required String newClipId,
+    required String newTrackId,
+  }) {
+    final clip = p.clipById(clipId);
+    final track = p.trackOfClip(clipId);
+    final asset = p.assetById(clip?.assetId);
+    if (clip == null || track == null || track.isLocked) return p;
+    if (clip.kind != ClipKind.video || clip.muted || asset == null || !asset.hasAudio) {
+      return p;
+    }
+
+    final audio = TimelineClip(
+      id: newClipId,
+      kind: ClipKind.audio,
+      assetId: clip.assetId,
+      start: clip.start,
+      duration: clip.duration,
+      sourceStart: clip.sourceStart,
+      speed: clip.speed,
+      volume: clip.volume,
+      volumeKeys: clip.volumeKeys,
+      fadeIn: clip.fadeIn,
+      // A crossfade into the next clip also fades this clip's sound out.
+      fadeOut: maxDuration(clip.fadeOut, p.crossfadeOutOf(clip)),
+    );
+
+    var q = _replaceClip(p, clip.copyWith(muted: true));
+    Track? target;
+    for (final t in q.tracks) {
+      if (t.kind == TrackKind.audio && !t.isLocked && !_overlaps(t, audio.start, audio.end)) {
+        target = t;
+        break;
+      }
+    }
+    if (target == null) {
+      q = addTrack(q, TrackKind.audio, trackId: newTrackId);
+      target = q.trackById(newTrackId)!;
+    }
+    return _replaceTrack(q, target.copyWith(clips: _sorted([...target.clips, audio])));
+  }
+
   // --------------------------------------------------------------- keyframes
 
   Project setKeyframe(

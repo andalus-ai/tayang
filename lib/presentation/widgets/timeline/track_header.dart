@@ -5,6 +5,7 @@ import '../../../application/project_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/clip.dart';
 import '../../../domain/models/track.dart';
+import 'track_volume_dialog.dart';
 
 class TrackHeader extends ConsumerWidget {
   const TrackHeader({super.key, required this.trackId, required this.height});
@@ -52,9 +53,23 @@ class TrackHeader extends ConsumerWidget {
               PopupMenuButton<String>(
                 tooltip: 'Track options',
                 padding: EdgeInsets.zero,
-                onSelected: (_) => controller.removeTrack(trackId),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'delete', child: Text('Delete track')),
+                onSelected: (value) {
+                  if (value == 'delete') {
+                    controller.removeTrack(trackId);
+                  } else if (value == 'volume') {
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => TrackVolumeDialog(trackId: trackId),
+                    );
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (track.hasAudio)
+                    PopupMenuItem(
+                      value: 'volume',
+                      child: Text('Track volume (${(track.volume * 100).round()}%)…'),
+                    ),
+                  const PopupMenuItem(value: 'delete', child: Text('Delete track')),
                 ],
                 child: const Padding(
                   padding: EdgeInsets.all(4),

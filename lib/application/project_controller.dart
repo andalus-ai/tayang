@@ -208,6 +208,17 @@ class ProjectController extends Notifier<History<Project>> {
     return id;
   }
 
+  /// Detaches a video clip's audio onto an audio track. Returns the new audio
+  /// clip's id, or null when there was nothing to detach.
+  String? detachAudio(String clipId) {
+    final id = newId('clip_');
+    final next = _editor.detachAudio(_project, clipId,
+        newClipId: id, newTrackId: newId('track_'));
+    if (identical(next, _project)) return null;
+    _commit(next);
+    return id;
+  }
+
   /// Adds a subtitle track from parsed cues; returns how many clips were created.
   int importSubtitles(List<SubtitleCue> cues, {Duration offset = Duration.zero}) {
     final trackId = newId('track_');

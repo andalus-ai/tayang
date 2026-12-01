@@ -119,6 +119,13 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
           value: _settings.hardware,
           onChanged: (v) => setState(() => _settings = _settings.copyWith(hardware: v)),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Normalize loudness'),
+          subtitle: const Text('Balance the mix to -16 LUFS (streaming standard)'),
+          value: _settings.normalizeAudio,
+          onChanged: (v) => setState(() => _settings = _settings.copyWith(normalizeAudio: v)),
+        ),
       ],
     );
   }

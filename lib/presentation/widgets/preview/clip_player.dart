@@ -25,6 +25,7 @@ class ClipPlayer extends ConsumerStatefulWidget {
     required this.showVideo,
     this.audioFadeOut = Duration.zero,
     this.ignoreFadeIn = false,
+    this.trackVolume = 1.0,
   });
 
   final TimelineClip clip;
@@ -37,6 +38,9 @@ class ClipPlayer extends ConsumerStatefulWidget {
 
   /// A wipe/slide transition replaces this clip's fade-in (audio still fades).
   final bool ignoreFadeIn;
+
+  /// The clip's track volume multiplier.
+  final double trackVolume;
 
   @override
   ConsumerState<ClipPlayer> createState() => _ClipPlayerState();
@@ -74,6 +78,7 @@ class _ClipPlayerState extends ConsumerState<ClipPlayer> {
     if (old.clip.volume != widget.clip.volume ||
         old.clip.speed != widget.clip.speed ||
         old.audioFadeOut != widget.audioFadeOut ||
+        old.trackVolume != widget.trackVolume ||
         old.muted != widget.muted) {
       _applyProperties();
     }
@@ -82,7 +87,11 @@ class _ClipPlayerState extends ConsumerState<ClipPlayer> {
   Future<void> _applyProperties() async {
     final controller = _controller;
     if (controller == null) return;
-    await controller.setVolume(widget.muted ? 0.0 : widget.clip.volume.clamp(0.0, 1.0).toDouble());
+    await controller.setVolume(
+      widget.muted
+          ? 0.0
+          : (widget.clip.volume * widget.trackVolume).clamp(0.0, 1.0).toDouble(),
+    );
     await controller.setPlaybackSpeed(widget.clip.speed);
   }
 
@@ -98,7 +107,9 @@ class _ClipPlayerState extends ConsumerState<ClipPlayer> {
     if ((widget.clip.isAnimated || widget.audioFadeOut > Duration.zero) && !widget.muted) {
       final fadeOut = maxDuration(widget.clip.fadeOut, widget.audioFadeOut);
       await controller.setVolume(
-        widget.clip.volumeAt(timeline.position, fadeOut: fadeOut).clamp(0.0, 1.0).toDouble(),
+        (widget.clip.volumeAt(timeline.position, fadeOut: fadeOut) * widget.trackVolume)
+            .clamp(0.0, 1.0)
+            .toDouble(),
       );
     }
     if (force || !timeline.isPlaying || drift > _maxDrift) {

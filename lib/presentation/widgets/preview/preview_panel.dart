@@ -111,8 +111,10 @@ class _ClipLayer extends ConsumerWidget {
         ),
       );
     } else {
-      final muted =
+      final muted = clip.muted ||
           ref.watch(projectProvider.select((p) => p.trackOfClip(clip.id)?.isMuted ?? false));
+      final trackVolume =
+          ref.watch(projectProvider.select((p) => p.trackOfClip(clip.id)?.volume ?? 1.0));
       final audioFadeOut = ref.watch(projectProvider.select((p) => p.crossfadeOutOf(clip)));
       layer = ClipPlayer(
         clip: clip,
@@ -121,6 +123,7 @@ class _ClipLayer extends ConsumerWidget {
         showVideo: true,
         audioFadeOut: audioFadeOut,
         ignoreFadeIn: styled,
+        trackVolume: trackVolume,
       );
     }
     if (!styled) return layer;
@@ -198,7 +201,7 @@ class _AudioLayer extends ConsumerWidget {
     for (final track in project.tracks) {
       if (track.isMuted || !track.hasAudio) continue;
       for (final clip in track.clips) {
-        if (!clip.containsTime(position)) continue;
+        if (!clip.containsTime(position) || clip.muted) continue;
         if (clip.kind != ClipKind.audio && clip.kind != ClipKind.video) continue;
         if (clip.kind == ClipKind.video && visibleIds.contains(clip.id)) continue;
         final MediaAsset? asset = project.assetById(clip.assetId);
@@ -211,6 +214,7 @@ class _AudioLayer extends ConsumerWidget {
             muted: false,
             showVideo: false,
             audioFadeOut: project.crossfadeOutOf(clip),
+            trackVolume: track.volume,
           ),
         );
       }

@@ -34,6 +34,7 @@ class Track {
     this.isMuted = false,
     this.isLocked = false,
     this.isVisible = true,
+    this.volume = 1.0,
   });
 
   final String id;
@@ -43,6 +44,9 @@ class Track {
   final bool isMuted;
   final bool isLocked;
   final bool isVisible;
+
+  /// Volume multiplier for every clip on this track (0..2, 1 = unchanged).
+  final double volume;
 
   bool get hasAudio => kind != TrackKind.text;
   bool get hasVisual => kind != TrackKind.audio;
@@ -61,6 +65,7 @@ class Track {
     bool? isMuted,
     bool? isLocked,
     bool? isVisible,
+    double? volume,
   }) =>
       Track(
         id: id,
@@ -70,6 +75,7 @@ class Track {
         isMuted: isMuted ?? this.isMuted,
         isLocked: isLocked ?? this.isLocked,
         isVisible: isVisible ?? this.isVisible,
+        volume: volume ?? this.volume,
       );
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +86,7 @@ class Track {
         'isMuted': isMuted,
         'isLocked': isLocked,
         'isVisible': isVisible,
+        'volume': volume,
       };
 
   factory Track.fromJson(Map<String, dynamic> json) => Track(
@@ -93,5 +100,6 @@ class Track {
         isMuted: json['isMuted'] as bool,
         isLocked: json['isLocked'] as bool,
         isVisible: json['isVisible'] as bool,
+        volume: (json['volume'] as num?)?.toDouble() ?? 1.0,
       );
 }
