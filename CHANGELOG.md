@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Audio: detach a video's sound onto an audio track, mute a clip, per-track volume, and loudness
+  normalisation (-16 LUFS) as an export option.
 - Transition styles for crossfades: wipes (4 directions), circle iris and slides, chosen per clip in the Inspector.
   Export uses animated soft-edge masks / time-driven overlay motion; the preview clips and slides the same way.
 - Project browser (open / delete saved projects), SRT + WebVTT subtitle import onto a text track, brightness /
