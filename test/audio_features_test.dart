@@ -214,12 +214,18 @@ void main() {
       return ProviderScope.containerOf(tester.element(find.byType(EditorPage)));
     }
 
-    Future<void> reveal(WidgetTester tester, Finder target) => tester.scrollUntilVisible(
-          target,
-          150,
-          scrollable: find.descendant(
-              of: find.byType(InspectorPanel), matching: find.byType(Scrollable)),
-        );
+    Future<void> reveal(WidgetTester tester, Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        150,
+        scrollable: find.descendant(
+            of: find.byType(InspectorPanel), matching: find.byType(Scrollable)),
+      );
+      // scrollUntilVisible stops as soon as the widget is partly visible; bring it
+      // fully into view so a tap at its centre can't land outside the viewport.
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+    }
 
     testWidgets('Detach audio splits the sound onto an audio track, as ONE undo step', (tester) async {
       final c = await open(tester);
@@ -276,7 +282,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('A1 volume'), findsOneWidget);
 
-      await tester.drag(find.byType(Slider), const Offset(-100, 0));
+      // The timeline also has a (zoom) slider: use the one inside the dialog.
+      final slider = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Slider));
+      await tester.drag(slider, const Offset(-100, 0));
       await tester.pumpAndSettle();
       final volume = c.read(projectProvider).trackById('a1')!.volume;
       expect(volume, lessThan(1.0));
