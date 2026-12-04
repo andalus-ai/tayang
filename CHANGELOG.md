@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Subtitle styling: outline and background box (preview + export), one-click presets (Classic, Boxed, Yellow,
+  Plain) that restyle a whole subtitle track, and `.srt` / `.vtt` export from any text track (import and export round-trip).
 - Audio: detach a video's sound onto an audio track, mute a clip, per-track volume, and loudness
   normalisation (-16 LUFS) as an export option.
 - Transition styles for crossfades: wipes (4 directions), circle iris and slides, chosen per clip in the Inspector.
