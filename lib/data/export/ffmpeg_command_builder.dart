@@ -46,11 +46,22 @@ class FfmpegCommandBuilder {
           final fontSize = (text.fontSize * h / project.height).round();
           final rgb = (text.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
           final font = fontFile == null ? '' : ":fontfile='${_escapePath(fontFile!)}'";
+          // Outline / box sizes are authored at canvas height, so scale them too.
+          final scale = h / project.height;
+          final border = text.outline > 0
+              ? ':borderw=${_n(text.outline * scale)}:bordercolor=black'
+              : '';
+          final boxStyle = text.box
+              ? ':box=1:boxcolor=black@${_n(text.boxOpacity)}'
+                  ':boxborderw=${_n(text.fontSize * 0.25 * scale)}'
+              : '';
           final next = 'o${step++}';
           filters.add(
             "[$last]drawtext=text='${_escapeText(text.content)}'"
             ':fontsize=$fontSize'
             ':fontcolor=0x$rgb@${_n(clip.opacity)}'
+            '$border'
+            '$boxStyle'
             '$font'
             ':x=w*${_n(text.x)}-text_w/2'
             ':y=h*${_n(text.y)}-text_h/2'

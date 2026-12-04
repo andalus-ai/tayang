@@ -14,6 +14,7 @@ import '../common/panel_container.dart';
 import 'clip_effects.dart';
 import 'clip_player.dart';
 import 'clip_transform.dart';
+import 'subtitle_text.dart';
 import 'transition_reveal.dart';
 
 class PreviewPanel extends ConsumerWidget {
@@ -164,16 +165,7 @@ class _TextLayer extends ConsumerWidget {
                   translation: const Offset(-0.5, -0.5),
                   child: Opacity(
                     opacity: clip.opacity.clamp(0.0, 1.0).toDouble(),
-                    child: Text(
-                      text.content,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: text.fontSize * scale,
-                        color: Color(text.color),
-                        fontWeight: FontWeight.w700,
-                        shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
-                      ),
-                    ),
+                    child: SubtitleText(text: text, scale: scale),
                   ),
                 ),
               ),

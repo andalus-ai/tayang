@@ -5,6 +5,8 @@ import '../../../application/project_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/clip.dart';
 import '../../../domain/models/track.dart';
+import '../../../application/editor_actions.dart';
+import 'subtitle_style_dialog.dart';
 import 'track_volume_dialog.dart';
 
 class TrackHeader extends ConsumerWidget {
@@ -53,14 +55,30 @@ class TrackHeader extends ConsumerWidget {
               PopupMenuButton<String>(
                 tooltip: 'Track options',
                 padding: EdgeInsets.zero,
-                onSelected: (value) {
-                  if (value == 'delete') {
-                    controller.removeTrack(trackId);
-                  } else if (value == 'volume') {
-                    showDialog<void>(
-                      context: context,
-                      builder: (_) => TrackVolumeDialog(trackId: trackId),
-                    );
+                onSelected: (value) async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  switch (value) {
+                    case 'delete':
+                      controller.removeTrack(trackId);
+                    case 'volume':
+                      showDialog<void>(
+                        context: context,
+                        builder: (_) => TrackVolumeDialog(trackId: trackId),
+                      );
+                    case 'style':
+                      showDialog<void>(
+                        context: context,
+                        builder: (_) => SubtitleStyleDialog(trackId: trackId),
+                      );
+                    case 'srt' || 'vtt':
+                      final path = await ref
+                          .read(editorActionsProvider)
+                          .exportSubtitles(trackId, vtt: value == 'vtt');
+                      messenger.showSnackBar(SnackBar(
+                        content: Text(path == null
+                            ? 'This track has no text to export.'
+                            : 'Saved subtitles to $path'),
+                      ));
                   }
                 },
                 itemBuilder: (_) => [
@@ -69,6 +87,11 @@ class TrackHeader extends ConsumerWidget {
                       value: 'volume',
                       child: Text('Track volume (${(track.volume * 100).round()}%)…'),
                     ),
+                  if (track.kind == TrackKind.text) ...const [
+                    PopupMenuItem(value: 'style', child: Text('Subtitle style…')),
+                    PopupMenuItem(value: 'srt', child: Text('Export as .srt')),
+                    PopupMenuItem(value: 'vtt', child: Text('Export as .vtt')),
+                  ],
                   const PopupMenuItem(value: 'delete', child: Text('Delete track')),
                 ],
                 child: const Padding(

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models/clip.dart';
+import '../domain/services/subtitle_writer.dart';
 import '../domain/models/media_asset.dart';
 import '../domain/models/project.dart';
 import '../domain/models/track.dart';
 import 'clipboard_controller.dart';
+import 'di.dart';
 import 'playback_controller.dart';
 import 'project_controller.dart';
 import 'selection_controller.dart';
@@ -74,6 +76,19 @@ class EditorActions {
   void addTransitionToSelected() {
     final id = _selectedId;
     if (id != null) _project.addTransition(id);
+  }
+
+  /// Writes a text track's clips to a `.srt` (or `.vtt`) file next to the video
+  /// exports. Returns the file path, or null when the track has no text.
+  Future<String?> exportSubtitles(String trackId, {bool vtt = false}) async {
+    final project = _ref.read(projectProvider);
+    final cues = SubtitleWriter.cuesOfTrack(project, trackId);
+    final track = project.trackById(trackId);
+    if (cues.isEmpty || track == null) return null;
+    String safe(String s) => s.replaceAll(RegExp(r'[^\w\-]+'), '_');
+    final name = '${safe(project.name)}_${safe(track.name)}.${vtt ? 'vtt' : 'srt'}';
+    final content = vtt ? SubtitleWriter.toVtt(cues) : SubtitleWriter.toSrt(cues);
+    return _ref.read(subtitleSinkProvider).save(name, content);
   }
 
   void detachAudioFromSelected() {

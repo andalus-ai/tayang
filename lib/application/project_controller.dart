@@ -208,6 +208,13 @@ class ProjectController extends Notifier<History<Project>> {
     return id;
   }
 
+  /// Restyles every text clip of a track (live variant for slider drags).
+  void restyleTextTrack(String trackId, TextOverlay Function(TextOverlay) change) =>
+      _commit(_editor.restyleTextTrack(_project, trackId, change));
+
+  void restyleTextTrackLive(String trackId, TextOverlay Function(TextOverlay) change) =>
+      _live(_editor.restyleTextTrack(_project, trackId, change));
+
   /// Detaches a video clip's audio onto an audio track. Returns the new audio
   /// clip's id, or null when there was nothing to detach.
   String? detachAudio(String clipId) {

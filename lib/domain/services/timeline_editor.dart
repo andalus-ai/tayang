@@ -446,6 +446,21 @@ class TimelineEditor {
     );
   }
 
+  /// Applies [change] to the text of every text clip on [trackId] (restyle a whole
+  /// subtitle track at once).
+  Project restyleTextTrack(Project p, String trackId, TextOverlay Function(TextOverlay) change) {
+    final track = p.trackById(trackId);
+    if (track == null || track.kind != TrackKind.text || track.isLocked) return p;
+    return updateTrack(
+      p,
+      trackId,
+      (t) => t.copyWith(clips: [
+        for (final c in t.clips)
+          c.text == null ? c : c.copyWith(text: change(c.text!)),
+      ]),
+    );
+  }
+
   /// Adds a new text track on top holding one text clip per subtitle cue.
   /// Cues that overlap the next one are shortened so the track stays valid.
   Project addSubtitles(

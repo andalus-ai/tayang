@@ -22,6 +22,9 @@ class TextOverlay {
     this.color = 0xFFFFFFFF,
     this.x = 0.5,
     this.y = 0.85,
+    this.outline = 0.0,
+    this.box = false,
+    this.boxOpacity = 0.6,
   });
 
   final String content;
@@ -32,12 +35,22 @@ class TextOverlay {
   final double x;
   final double y;
 
+  /// Black outline width in pixels at the canvas height (0 = none).
+  final double outline;
+
+  /// Semi-transparent black box behind the text (the classic subtitle look).
+  final bool box;
+  final double boxOpacity;
+
   TextOverlay copyWith({
     String? content,
     double? fontSize,
     int? color,
     double? x,
     double? y,
+    double? outline,
+    bool? box,
+    double? boxOpacity,
   }) =>
       TextOverlay(
         content: content ?? this.content,
@@ -45,6 +58,9 @@ class TextOverlay {
         color: color ?? this.color,
         x: x ?? this.x,
         y: y ?? this.y,
+        outline: outline ?? this.outline,
+        box: box ?? this.box,
+        boxOpacity: boxOpacity ?? this.boxOpacity,
       );
 
   Map<String, dynamic> toJson() => {
@@ -53,6 +69,9 @@ class TextOverlay {
         'color': color,
         'x': x,
         'y': y,
+        'outline': outline,
+        'box': box,
+        'boxOpacity': boxOpacity,
       };
 
   factory TextOverlay.fromJson(Map<String, dynamic> json) => TextOverlay(
@@ -61,6 +80,9 @@ class TextOverlay {
         color: json['color'] as int,
         x: (json['x'] as num).toDouble(),
         y: (json['y'] as num).toDouble(),
+        outline: (json['outline'] as num?)?.toDouble() ?? 0.0,
+        box: (json['box'] as bool?) ?? false,
+        boxOpacity: (json['boxOpacity'] as num?)?.toDouble() ?? 0.6,
       );
 
   @override
@@ -70,10 +92,14 @@ class TextOverlay {
       other.fontSize == fontSize &&
       other.color == color &&
       other.x == x &&
-      other.y == y;
+      other.y == y &&
+      other.outline == outline &&
+      other.box == box &&
+      other.boxOpacity == boxOpacity;
 
   @override
-  int get hashCode => Object.hash(content, fontSize, color, x, y);
+  int get hashCode =>
+      Object.hash(content, fontSize, color, x, y, outline, box, boxOpacity);
 }
 
 /// A piece of media (or text) placed on a track.

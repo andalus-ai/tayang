@@ -6,6 +6,7 @@ import 'package:tayang/domain/models/project.dart';
 import 'package:tayang/domain/repositories/media_repository.dart';
 import 'package:tayang/domain/repositories/project_repository.dart';
 import 'package:tayang/domain/repositories/settings_repository.dart';
+import 'package:tayang/domain/repositories/subtitle_sink.dart';
 import 'package:tayang/domain/repositories/subtitle_source.dart';
 import 'package:tayang/domain/services/subtitle_parser.dart';
 import 'package:tayang/domain/services/engine_check.dart';
@@ -53,6 +54,17 @@ class FakeProjectRepository implements ProjectRepository {
 
   @override
   Future<void> delete(String id) async => stored.remove(id);
+}
+
+/// Records saved subtitle files instead of writing them.
+class FakeSubtitleSink implements SubtitleSink {
+  final Map<String, String> saved = {};
+
+  @override
+  Future<String> save(String fileName, String content) async {
+    saved[fileName] = content;
+    return '/exports/$fileName';
+  }
 }
 
 class FakeSubtitleSource implements SubtitleSource {
@@ -105,12 +117,14 @@ List<Override> fakeOverrides({
   FakeSettings? settings,
   FakeProjectRepository? projects,
   FakeSubtitleSource? subtitles,
+  FakeSubtitleSink? sink,
 }) =>
     [
       thumbnailServiceProvider.overrideWithValue(FakeThumbnails()),
       waveformServiceProvider.overrideWithValue(FakeWaveforms()),
       projectRepositoryProvider.overrideWithValue(projects ?? FakeProjectRepository()),
       subtitleSourceProvider.overrideWithValue(subtitles ?? FakeSubtitleSource(null)),
+      subtitleSinkProvider.overrideWithValue(sink ?? FakeSubtitleSink()),
       mediaProbeProvider.overrideWithValue(FakeProbe()),
       videoExporterProvider.overrideWithValue(FakeExporter()),
       engineCheckProvider.overrideWithValue(FakeEngineCheck(engine)),
