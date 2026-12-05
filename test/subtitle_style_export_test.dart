@@ -365,8 +365,10 @@ lines
       await tester.scrollUntilVisible(
         find.text('Background box'),
         150,
-        scrollable: find.descendant(
-            of: find.byType(InspectorPanel), matching: find.byType(Scrollable)),
+        // The multi-line text field has its own Scrollable: take the panel's list.
+        scrollable: find
+            .descendant(of: find.byType(InspectorPanel), matching: find.byType(Scrollable))
+            .first,
       );
       await tester.ensureVisible(find.text('Background box'));
       await tester.pumpAndSettle();

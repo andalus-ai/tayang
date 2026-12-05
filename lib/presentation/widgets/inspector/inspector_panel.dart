@@ -474,11 +474,16 @@ class _ClipInspector extends ConsumerWidget {
         onChanged: (v) => edit((t) => t.copyWith(outline: v)),
         onChangeEnd: controller.endGesture,
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Background box'),
-        value: text.box,
-        onChanged: (v) => edit((t) => t.copyWith(box: v), live: false),
+      // The panel has a coloured background; ListTile needs its own Material to
+      // paint on (otherwise debug builds assert "ListTile background ... invisible").
+      Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Background box'),
+          value: text.box,
+          onChanged: (v) => edit((t) => t.copyWith(box: v), live: false),
+        ),
       ),
       const SizedBox(height: 4),
       Text('Colour', style: muted),

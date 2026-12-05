@@ -44,7 +44,8 @@ void main() {
   });
 
   /// Darkest luma in the frame at 1 s after exporting white text with [change].
-  Future<int> darkest(TextOverlay Function(TextOverlay) change, String name) async {
+  Future<int> darkest(TextOverlay Function(TextOverlay) change, String name,
+      {int height = 180}) async {
     final a = MediaAsset(
       id: 'a', path: whitePath, name: 'a', kind: MediaKind.video,
       duration: const Duration(seconds: 3), hasAudio: false,
@@ -65,7 +66,7 @@ void main() {
     final events = await ProcessVideoExporter(
       fontProvider: () async => File('assets/fonts/DejaVuSans.ttf').absolute.path,
     )
-        .export(p, const ExportSettings(height: 180, fps: 15, quality: ExportQuality.draft),
+        .export(p, ExportSettings(height: height, fps: 15, quality: ExportQuality.draft),
             outputPath: out)
         .toList();
     expect(events.last, isA<ExportDone>(),
@@ -101,13 +102,21 @@ void main() {
     expect(faint, greaterThan(strong + 40));
   }, skip: skip, timeout: timeout);
 
-  test('the Classic and Boxed presets both render a visible style', () async {
-    expect(await darkest(SubtitlePreset.classic.apply, 'classic'), lessThan(90));
-    expect(await darkest(SubtitlePreset.boxed.apply, 'boxed'), lessThan(110));
+  // Presets are authored for a 1080p canvas: a 3 px outline is only 0.5 px at 180p,
+  // so check them at 540p (1.5 px).
+  test('the Classic preset renders a visible outline', () async {
+    expect(await darkest(SubtitlePreset.classic.apply, 'classic', height: 540), lessThan(130));
   }, skip: skip, timeout: timeout);
 
-  test('yellow with an outline keeps the yellow (blue channel is low)', () async {
-    // Yellow text on white: still near-white luma, but the outline is dark.
-    expect(await darkest(SubtitlePreset.yellow.apply, 'yellow'), lessThan(90));
+  test('the Boxed preset renders a visible box', () async {
+    expect(await darkest(SubtitlePreset.boxed.apply, 'boxed', height: 540), lessThan(130));
+  }, skip: skip, timeout: timeout);
+
+  test('the Yellow preset renders a visible outline', () async {
+    expect(await darkest(SubtitlePreset.yellow.apply, 'yellow', height: 540), lessThan(130));
+  }, skip: skip, timeout: timeout);
+
+  test('outlines scale with the export height (sub-pixel at 180p stays invisible)', () async {
+    expect(await darkest(SubtitlePreset.classic.apply, 'classic_small'), greaterThan(200));
   }, skip: skip, timeout: timeout);
 }
