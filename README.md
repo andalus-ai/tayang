@@ -22,9 +22,21 @@ Platform notes: Linux build needs `libmpv-dev`, `libjson-glib-dev` and FFmpeg de
 - Preview: `video_player`, slaved to the timeline clock.
 
 ## Features
-Multi-track timeline, drag/trim/split/ripple/duplicate, magnetic snapping, text clips, speed, volume, opacity,
-fade in/out, dip transitions + true crossfades, picture-in-picture (multi-layer preview), opacity + volume keyframes, scale/position transform, copy/cut/paste, snapping toggle, loop playback, fit-to-timeline, thumbnails, audio waveforms, undo/redo (gestures = one step), autosave, aspect presets, export (480p–4K), shortcuts
-(Space, S, Del, Shift+Del, ←/→, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+D/C/X/V, Ctrl+wheel zoom).
+**Editing:** multi-track timeline (move, trim, split, ripple delete, duplicate, copy/cut/paste, snapping, undo/redo
+where a whole drag is one step), picture-in-picture, loop playback, fit-to-timeline, thumbnails and audio waveforms,
+autosave, project browser (open / delete saved projects).
+
+**Video:** speed, opacity and volume keyframes, fades, scale/position, brightness / contrast / saturation,
+rotate and flip, crossfades with 8 transition styles (fade, 4 wipes, circle, 2 slides).
+
+**Audio:** volume, mute, detach audio from video, per-track volume, loudness normalisation (-16 LUFS).
+
+**Text and subtitles:** text clips, SRT / WebVTT import, outline and background box, style presets, `.srt` / `.vtt`
+export from any text track.
+
+**Export:** 480p-4K, hardware encoders with automatic software fallback and result verification.
+
+Shortcuts: Space, S, Del, Shift+Del, ←/→, Home/End, Ctrl/Cmd+Z, Shift+Z, Y, D, C, X, V, Ctrl+wheel zoom.
 
 ## Performance (CI, 4 cores, FFmpeg x264)
 Export renders faster than real time at 1080p (about 0.3–0.75x: a 6 s project takes 2–4.5 s) and about 1–2x real

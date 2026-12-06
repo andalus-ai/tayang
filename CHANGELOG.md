@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.2 (2026-12-06)
+Headlines: transition styles, audio tools, subtitles (import, style, export), colour/rotate/flip effects, a project
+browser, hardware-accelerated export, and a much faster timeline. Details:
 - Subtitle styling: outline and background box (preview + export), one-click presets (Classic, Boxed, Yellow,
   Plain) that restyle a whole subtitle track, and `.srt` / `.vtt` export from any text track (import and export round-trip).
 - Audio: detach a video's sound onto an audio track, mute a clip, per-track volume, and loudness
