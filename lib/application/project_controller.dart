@@ -5,6 +5,7 @@ import '../domain/models/clip.dart';
 import '../domain/models/history.dart';
 import '../domain/models/keyframes.dart';
 import '../domain/models/media_asset.dart';
+import '../domain/models/speed_ramp.dart';
 import '../domain/models/project.dart';
 import '../domain/models/track.dart';
 import '../domain/services/subtitle_parser.dart';
@@ -206,6 +207,20 @@ class ProjectController extends Notifier<History<Project>> {
     final id = newId('clip_');
     _commit(_editor.duplicateClip(_project, clipId, newClipId: id));
     return id;
+  }
+
+  /// Applies an eased speed ramp to a clip (see [TimelineEditor.applySpeedRamp]).
+  /// Returns false when it could not be applied.
+  bool applySpeedRamp(String clipId, SpeedRampPreset preset) {
+    final next = _editor.applySpeedRamp(
+      _project,
+      clipId,
+      preset.factors(),
+      clipIdFactory: () => newId('clip_'),
+    );
+    if (identical(next, _project)) return false;
+    _commit(next);
+    return true;
   }
 
   /// Restyles every text clip of a track (live variant for slider drags).

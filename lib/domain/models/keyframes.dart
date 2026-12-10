@@ -75,6 +75,11 @@ class Keyframes {
             ),
         ]);
 
+  /// The same values at new times (monotonic [map], e.g. after a speed change).
+  Keyframes retime(Duration Function(Duration) map) => isEmpty
+      ? this
+      : Keyframes([for (final p in points) Keyframe(map(p.time), p.value)]);
+
   /// Window `[from, from + length]` re-based to 0, with interpolated boundary
   /// points so the curve is preserved (used by split and trim).
   Keyframes slice(Duration from, Duration length) {

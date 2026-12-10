@@ -2,6 +2,7 @@ import '../../core/utils/duration_x.dart';
 import '../models/clip.dart';
 import '../models/keyframes.dart';
 import '../models/media_asset.dart';
+import '../models/speed_ramp.dart';
 import '../models/transition_type.dart';
 import '../models/project.dart';
 import '../models/track.dart';
@@ -493,6 +494,106 @@ class TimelineEditor {
     if (clips.isEmpty) return p;
     final track = Track(id: trackId, kind: TrackKind.text, name: name, clips: clips);
     return p.copyWith(tracks: [track, ...p.tracks]);
+  }
+
+  /// Turns a clip into eased speed zones: its SOURCE range is cut into
+  /// `factors.length` equal slices, each becoming an adjacent clip whose speed is the
+  /// clip's speed x that factor. Later clips on the track ripple by the change in
+  /// length. Opacity / volume keyframes keep their place in the source material; fades
+  /// stay at the outer ends. Returns [p] unchanged when it can't be applied (not a
+  /// video/audio clip, locked track, part of a crossfade, or a slice would be shorter
+  /// than the minimum clip length).
+  Project applySpeedRamp(
+    Project p,
+    String clipId,
+    List<double> factors, {
+    required String Function() clipIdFactory,
+  }) {
+    final clip = p.clipById(clipId);
+    final track = p.trackOfClip(clipId);
+    if (clip == null || track == null || track.isLocked || !clip.isTimeBased) return p;
+    if (factors.length < 2) return p;
+    if (p.hasCrossfadeIn(clipId) || p.crossfadeTarget(clip) != null) return p;
+
+    final n = factors.length;
+    final sourceTotal = clip.sourceDuration.inMicroseconds;
+    final bounds = [for (var i = 0; i <= n; i++) (sourceTotal * i / n).round()];
+    final speeds = [
+      for (final f in factors) (clip.speed * f).clamp(0.25, 4.0).toDouble(),
+    ];
+    final durations = [
+      for (var i = 0; i < n; i++)
+        Duration(microseconds: ((bounds[i + 1] - bounds[i]) / speeds[i]).round()),
+    ];
+    if (durations.any((d) => d < minClipDuration)) return p;
+
+    final offsets = <Duration>[];
+    var total = Duration.zero;
+    for (final d in durations) {
+      offsets.add(total);
+      total += d;
+    }
+    final delta = total - clip.duration;
+
+    // Where a moment of the old timeline lands on the new one (via the source).
+    Duration retime(Duration oldTime) {
+      final source = (oldTime.inMicroseconds * clip.speed).round();
+      var i = n - 1;
+      for (var k = 0; k < n; k++) {
+        if (source < bounds[k + 1]) {
+          i = k;
+          break;
+        }
+      }
+      return offsets[i] + Duration(microseconds: ((source - bounds[i]) / speeds[i]).round());
+    }
+
+    // Sample the curve at every slice boundary first, so values between the user's
+    // keyframes are still interpolated against the SOURCE, not the new timeline.
+    Keyframes remap(Keyframes keys) {
+      if (keys.isEmpty) return keys;
+      final extra = [
+        for (var i = 1; i < n; i++)
+          () {
+            final t = Duration(microseconds: (bounds[i] / clip.speed).round());
+            return Keyframe(t, keys.valueAt(t, keys.points.first.value));
+          }(),
+      ];
+      final all = [...keys.points, ...extra]..sort((a, b) => a.time.compareTo(b.time));
+      return Keyframes(all).retime(retime);
+    }
+
+    final opacity = remap(clip.opacityKeys);
+    final volume = remap(clip.volumeKeys);
+
+    final pieces = [
+      for (var i = 0; i < n; i++)
+        clip.copyWith(
+          id: i == 0 ? clip.id : clipIdFactory(),
+          start: clip.start + offsets[i],
+          duration: durations[i],
+          sourceStart: clip.sourceStart + Duration(microseconds: bounds[i]),
+          speed: speeds[i],
+          fadeIn: i == 0 ? clip.fadeIn : Duration.zero,
+          fadeOut: i == n - 1 ? clip.fadeOut : Duration.zero,
+          opacityKeys: opacity.slice(offsets[i], durations[i]),
+          volumeKeys: volume.slice(offsets[i], durations[i]),
+        ),
+    ];
+
+    return updateTrack(
+      p,
+      track.id,
+      (t) => t.copyWith(clips: _sorted([
+        for (final c in t.clips)
+          if (c.id == clipId)
+            ...pieces
+          else if (c.start >= clip.end)
+            c.copyWith(start: c.start + delta)
+          else
+            c,
+      ])),
+    );
   }
 
   /// Moves a video clip's sound onto its own audio-track clip (same timing, speed,

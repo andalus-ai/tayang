@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/duration_x.dart';
 import '../../../domain/models/clip.dart';
 import '../../../domain/models/keyframes.dart';
+import '../../../domain/models/speed_ramp.dart';
 import '../../../domain/models/transition_type.dart';
 import '../common/labeled_slider.dart';
 import 'keyframed_slider.dart';
@@ -110,6 +111,10 @@ class _ClipInspector extends ConsumerWidget {
     final actions = ref.read(editorActionsProvider);
     final asset = ref.watch(projectProvider.select((p) => p.assetById(clip.assetId)));
     final crossfaded = ref.watch(projectProvider.select((p) => p.hasCrossfadeIn(clip.id)));
+    // Ramps would break a crossfade overlap, so they're offered only outside one.
+    final rampable = clip.isTimeBased &&
+        !crossfaded &&
+        ref.watch(projectProvider.select((p) => p.crossfadeTarget(clip) == null));
     final title = clip.kind == ClipKind.text ? 'Text clip' : (asset?.name ?? 'Missing media');
     final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.mutedText);
 
@@ -252,6 +257,22 @@ class _ClipInspector extends ConsumerWidget {
               icon: const Icon(Icons.copy_all_outlined, size: 16),
               label: const Text('Duplicate'),
             ),
+            if (rampable)
+              PopupMenuButton<SpeedRampPreset>(
+                tooltip: 'Speed ramp presets',
+                onSelected: (preset) => controller.applySpeedRamp(clip.id, preset),
+                itemBuilder: (_) => [
+                  for (final preset in SpeedRampPreset.values)
+                    PopupMenuItem(
+                      value: preset,
+                      child: Text('${preset.label}  ·  ${preset.description}'),
+                    ),
+                ],
+                child: const Chip(
+                  avatar: Icon(Icons.speed, size: 16),
+                  label: Text('Speed ramp'),
+                ),
+              ),
             if (clip.kind == ClipKind.video && !clip.muted && (asset?.hasAudio ?? false))
               OutlinedButton.icon(
                 onPressed: actions.detachAudioFromSelected,
