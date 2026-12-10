@@ -1,6 +1,10 @@
 name: Screenshots
 on:
   workflow_dispatch:
+    inputs:
+      path:
+        description: Test path to run
+        default: test/screenshots
 
 permissions:
   contents: write
@@ -19,7 +23,7 @@ jobs:
       - name: Render screenshots
         run: |
           set +e
-          timeout 420 flutter test --tags screenshots --update-goldens --timeout 120s --reporter expanded test/screenshots > shots.txt 2>&1
+          timeout 420 flutter test --tags screenshots --update-goldens --timeout 120s --reporter expanded ${{ inputs.path || 'test/screenshots' }} > shots.txt 2>&1
           echo $? > shots.code
       - name: Report as commit comment
         if: always()
