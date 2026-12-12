@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -40,48 +41,68 @@ Future<void> _loadFonts() async {
   }
 }
 
-/// A two-colour gradient picture with a sun and a hill, written as a 24-bit BMP in
-/// plain Dart (no GPU/raster dependency, so it can't stall a headless test).
+/// Minimal PNG encoder (8-bit RGB), so the demo pictures need no GPU and no packages.
+Uint8List _encodePng(int w, int h, Uint8List rgb) {
+  final table = List<int>.generate(256, (n) {
+    var c = n;
+    for (var k = 0; k < 8; k++) {
+      c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+    }
+    return c;
+  });
+  int crc(List<int> data) {
+    var c = 0xFFFFFFFF;
+    for (final b in data) {
+      c = table[(c ^ b) & 0xFF] ^ (c >> 8);
+    }
+    return c ^ 0xFFFFFFFF;
+  }
+
+  List<int> chunk(String type, List<int> data) {
+    final body = [...type.codeUnits, ...data];
+    final length = ByteData(4)..setUint32(0, data.length);
+    final check = ByteData(4)..setUint32(0, crc(body));
+    return [...length.buffer.asUint8List(), ...body, ...check.buffer.asUint8List()];
+  }
+
+  final header = ByteData(13)
+    ..setUint32(0, w)
+    ..setUint32(4, h)
+    ..setUint8(8, 8) // bit depth
+    ..setUint8(9, 2); // colour type: RGB
+  final raw = BytesBuilder();
+  for (var y = 0; y < h; y++) {
+    raw.addByte(0); // filter: none
+    raw.add(rgb.sublist(y * w * 3, (y + 1) * w * 3));
+  }
+  return Uint8List.fromList([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    ...chunk('IHDR', header.buffer.asUint8List()),
+    ...chunk('IDAT', ZLibEncoder().convert(raw.toBytes())),
+    ...chunk('IEND', const []),
+  ]);
+}
+
+/// A two-colour gradient picture with a sun and a hill, written as a PNG.
 String _picture(Directory dir, String name, int rgbA, int rgbB) {
   const w = 1280, h = 720;
-  final data = ByteData(54 + w * h * 3);
-  data
-    ..setUint8(0, 0x42)
-    ..setUint8(1, 0x4D)
-    ..setUint32(2, 54 + w * h * 3, Endian.little)
-    ..setUint32(10, 54, Endian.little)
-    ..setUint32(14, 40, Endian.little)
-    ..setInt32(18, w, Endian.little)
-    ..setInt32(22, h, Endian.little) // positive height: rows stored bottom-up
-    ..setUint16(26, 1, Endian.little)
-    ..setUint16(28, 24, Endian.little)
-    ..setUint32(34, w * h * 3, Endian.little);
-
-  int channel(int rgb, int shift) => (rgb >> shift) & 0xFF;
-  var offset = 54;
-  for (var row = 0; row < h; row++) {
-    final y = h - 1 - row;
+  final rgb = Uint8List(w * h * 3);
+  int channel(int value, int shift) => (value >> shift) & 0xFF;
+  var offset = 0;
+  for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       final t = x / w * 0.5 + y / h * 0.5;
-      final c = [
-        for (final shift in [16, 8, 0])
-          channel(rgbA, shift) + (channel(rgbB, shift) - channel(rgbA, shift)) * t,
-      ];
       final sun = (x - w * 0.72) * (x - w * 0.72) + (y - h * 0.3) * (y - h * 0.3) < 90 * 90;
       final hill = y > h * 0.76 + math.sin(x / w * math.pi * 2) * h * 0.05;
-      for (var i = 0; i < 3; i++) {
-        var v = c[i];
+      for (final shift in [16, 8, 0]) {
+        var v = channel(rgbA, shift) + (channel(rgbB, shift) - channel(rgbA, shift)) * t;
         if (sun) v = v * 0.2 + 255 * 0.8;
         if (hill) v *= 0.62;
-        c[i] = v;
+        rgb[offset++] = v.round().clamp(0, 255);
       }
-      data
-        ..setUint8(offset++, c[2].round().clamp(0, 255)) // B
-        ..setUint8(offset++, c[1].round().clamp(0, 255)) // G
-        ..setUint8(offset++, c[0].round().clamp(0, 255)); // R
     }
   }
-  final file = File('${dir.path}/$name.bmp')..writeAsBytesSync(data.buffer.asUint8List());
+  final file = File('${dir.path}/$name.png')..writeAsBytesSync(_encodePng(w, h, rgb));
   return file.path;
 }
 
@@ -147,11 +168,20 @@ Future<ProviderContainer> _launch(WidgetTester tester, Project project, Size siz
   await tester.pumpAndSettle();
   debugPrint('STEP launch: settled, precaching');
   final context = tester.element(find.byType(EditorPage));
+  // `precacheImage(FileImage)` hangs in headless tests (see decode_probe_test.dart),
+  // but the engine's own codec works. Decode the pictures ourselves and seed the
+  // image cache under the key `Image.file` looks up, so it never touches the disk.
   await tester.runAsync(() async {
     for (final a in project.assets.where((a) => a.kind == MediaKind.image)) {
-      debugPrint('STEP precache ${a.name}');
-      await precacheImage(FileImage(File(a.path)), context)
-          .timeout(const Duration(seconds: 30), onTimeout: () => fail('decoding ${a.name} stalled'));
+      debugPrint('STEP decode ${a.name}');
+      final codec = await ui.instantiateImageCodec(await File(a.path).readAsBytes());
+      final frame = await codec.getNextFrame();
+      imageCache.putIfAbsent(
+        FileImage(File(a.path)),
+        () => OneFrameImageStreamCompleter(
+          SynchronousFuture(ImageInfo(image: frame.image)),
+        ),
+      );
     }
   });
   debugPrint('STEP launch: precached');
