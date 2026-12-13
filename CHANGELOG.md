@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Speed ramps: eased speed changes inside a clip (slow down, speed up, slow-mo to normal, hero time). A clip is
+  cut into 8 adjacent pieces with smoothly changing speeds; later clips ripple, keyframes keep their place in the
+  source, audio changes tempo with each piece.
+
 ## 0.1.0-rc.2 (2026-12-06)
 Headlines: transition styles, audio tools, subtitles (import, style, export), colour/rotate/flip effects, a project
 browser, hardware-accelerated export, and a much faster timeline. Details:
