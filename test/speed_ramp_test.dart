@@ -232,6 +232,31 @@ void main() {
     });
   });
 
+  group('slow motion holds its last frame', () {
+    String graphOf(Project p) => const FfmpegCommandBuilder()
+        .build(p, const ExportSettings(), outputPath: 'o.mp4')
+        .join(' ');
+
+    test('a slowed video clip is padded and cut to its exact length', () {
+      final p = editor.setSpeed(fixture(), 'c', 0.5);
+      final g = graphOf(p);
+      expect(g, contains('tpad=stop_mode=clone:stop_duration=2.000'));
+      expect(g, contains('trim=duration=${(p.clipById('c')!.duration.inMicroseconds / 1e6).toStringAsFixed(3)}'));
+      expect(g, contains('setpts=PTS+2.000/TB'), reason: 'then moved to its start');
+    });
+
+    test('normal and fast clips are left alone', () {
+      expect(graphOf(fixture()), isNot(contains('tpad=')));
+      expect(graphOf(editor.setSpeed(fixture(), 'c', 2.0)), isNot(contains('tpad=')));
+    });
+
+    test('images are never padded', () {
+      final p = editor.addClipFromAsset(fixture(), image, clipId: 'img', newTrackId: 'x',
+          trackId: 'v1', at: const Duration(seconds: 30));
+      expect(graphOf(p), isNot(contains('tpad=')));
+    });
+  });
+
   group('inspector', () {
     Future<ProviderContainer> open(WidgetTester tester, Project project) async {
       tester.view.physicalSize = const Size(1600, 1000);

@@ -68,6 +68,29 @@ void main() {
 
   final skip = available ? false : 'ffmpeg not installed';
 
+  for (final speed in [0.5, 0.25]) {
+    test('plain ${speed}x slow motion shows its picture right up to the end', () async {
+      final a = MediaAsset(
+        id: 'a', path: redPath, name: 'a', kind: MediaKind.video,
+        duration: const Duration(seconds: 2), hasAudio: false,
+      );
+      var p = Project(
+        id: 'p', name: 's', assets: [a],
+        tracks: const [Track(id: 'v', kind: TrackKind.video, name: 'V')],
+      );
+      p = editor.addClipFromAsset(p, a, clipId: 'c', newTrackId: 'x');
+      p = editor.setSpeed(p, 'c', speed);
+      final end = p.clipById('c')!.end.inMicroseconds / 1e6;
+
+      final out = await render(p, 'slow_$speed');
+      for (final t in [end - 0.4, end - 0.2, end - 0.1, end - 0.04]) {
+        final px = await pixel(out, t);
+        expect(px[0] > 200 && px[2] < 60, isTrue,
+            reason: '${speed}x: red expected at ${t.toStringAsFixed(2)}s (clip ends $end), got $px');
+      }
+    }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+  }
+
   for (final preset in SpeedRampPreset.values) {
     test('${preset.name}: exports with the planned length, sound, and no gaps', () async {
       final a = MediaAsset(

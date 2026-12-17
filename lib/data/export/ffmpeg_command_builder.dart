@@ -98,7 +98,7 @@ class FfmpegCommandBuilder {
           final boxW = math.max(2, (w * clip.scale / 2).floor() * 2);
           final boxH = math.max(2, (h * clip.scale / 2).floor() * 2);
           final pre = <String>[
-            'setpts=(PTS-STARTPTS)/${_n(clip.speed)}+${_s(clip.start)}/TB',
+            ..._timing(clip),
             // Rotate/flip first so the fit below uses the rotated size.
             ..._geometry(clip),
             'scale=$boxW:$boxH:force_original_aspect_ratio=decrease',
@@ -271,6 +271,25 @@ class FfmpegCommandBuilder {
     };
     final progress = 'clip(T/${_s(maxDuration(duration, const Duration(milliseconds: 1)))},0,1)';
     return '255*clip(($progress*${1 + soft}-$position)/$soft,0,1)';
+  }
+
+  /// Puts the clip's frames on the timeline (slowed or sped up, then shifted to its
+  /// start). A slowed video would otherwise end at its LAST FRAME'S timestamp, leaving
+  /// the black canvas showing for the rest of that stretched frame (up to ~0.27 s at
+  /// 0.25x), so slow clips hold their last frame and are cut to the exact length.
+  List<String> _timing(TimelineClip clip) {
+    final speed = _n(clip.speed);
+    if (clip.kind == ClipKind.video && clip.speed < 0.999) {
+      final hold = Duration(
+          microseconds: (Duration.microsecondsPerSecond / clip.speed).round());
+      return [
+        'setpts=(PTS-STARTPTS)/$speed',
+        'tpad=stop_mode=clone:stop_duration=${_s(hold)}',
+        'trim=duration=${_s(clip.duration)}',
+        'setpts=PTS+${_s(clip.start)}/TB',
+      ];
+    }
+    return ['setpts=(PTS-STARTPTS)/$speed+${_s(clip.start)}/TB'];
   }
 
   /// Clockwise quarter turns, then mirroring (applied in view space).

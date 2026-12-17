@@ -2,7 +2,6 @@ import '../../core/utils/duration_x.dart';
 import '../models/clip.dart';
 import '../models/keyframes.dart';
 import '../models/media_asset.dart';
-import '../models/speed_ramp.dart';
 import '../models/transition_type.dart';
 import '../models/project.dart';
 import '../models/track.dart';
